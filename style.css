@@ -241,14 +241,16 @@ i { display: block; font-style: normal; pointer-events: none }
   isolation: isolate;
   background: #472418;
 }
-.location, #poses, .picture, #motion, .weather {
+.location, .view, #poses, .pose, .picture, #motion, .weather, .twilight {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
+.view.loading { opacity: 0 }
+.view + .view:not(.loading) { animation: reveal .52s ease-in-out both }
+@keyframes reveal { from { opacity: 0 } }
 .picture {
   background: var(--art) center top / 115% 245% no-repeat;
-  animation: arrive .42s both;
 }
 .picture::before {
   content: "";
@@ -260,7 +262,7 @@ i { display: block; font-style: normal; pointer-events: none }
   background: var(--art) center / cover no-repeat;
   mask-image: linear-gradient(transparent, black 8%);
 }
-[data-place=street] .picture::before { height: calc(100% - 12cqw) }
+.view.street .picture::before { height: calc(100% - 12cqw) }
 /* Последний кадр общей прогулки остаётся под репликой Силуэта. */
 .picture.together { background-size: 210% 440%; background-position: .3% 0 }
 .picture.together::before {
@@ -277,9 +279,6 @@ i { display: block; font-style: normal; pointer-events: none }
 #poses > div {
   position: absolute;
   inset: 0;
-  background-size: 201% 201%;
-  background-repeat:no-repeat;
-  background-position:var(--u) var(--v);
   left:50%;
   right:auto;
   height:100%;
@@ -287,8 +286,25 @@ i { display: block; font-style: normal; pointer-events: none }
   min-width:100%;
   translate:-50% 0;
 }
+.pose { background:var(--art) var(--u) var(--v) / 201% 201% no-repeat }
 #poses::before { content:""; position:absolute; inset:0; background:#422b1f }
 @keyframes arrive { from { opacity: .2 } }
+.twilight {
+  --window: 30% 43%;
+  background: radial-gradient(ellipse 52% 62% at var(--window),var(--horizon),transparent 90%);
+  mix-blend-mode: soft-light;
+  opacity: var(--glow,0);
+  transition: opacity .55s;
+}
+[data-place=cafe] .twilight {
+  --window: 1% 39%;
+  mask-image: linear-gradient(90deg,black,transparent 28%);
+}
+[data-place=street] .twilight {
+  background: radial-gradient(ellipse 52% 47% at 29% 42%,var(--horizon),transparent 91%),
+    linear-gradient(155deg,var(--horizon),transparent 65%);
+  mask-image: radial-gradient(ellipse 48% 64% at 65% 62%,#0002 30%,#000 85%);
+}
 .weather { overflow: hidden; transition: opacity .35s }
 [data-place=cafe] .weather { right: 81%; bottom: 39%; top: 9% }
 [data-place=home] .weather { left: 20%; width: 23%; bottom: 49%; top: 18% }
@@ -760,7 +776,7 @@ dialog::backdrop { background:#27170f88; backdrop-filter:blur(2px) }
   aspect-ratio: 2.025;
   margin: 0 -1cqw 3.5cqw;
   border-radius: 3cqw;
-  background: #d7b092 url("assets/endings.webp") center top / 100% auto no-repeat;
+  background: #d7b092 url("assets/endings.webp?v=3") center top / 100% auto no-repeat;
   box-shadow: 0 .45cqw .8cqw #612d1540;
 }
 .stress .portrait { background-position: center bottom }

@@ -64,8 +64,7 @@ function loadDay() {
 let s = loadDay();
 let busy = false;
 let toastTimer;
-let renderedPlace;
-const sheets = new Map();
+let renderedArt;
 
 function save() {
   try { localStorage.setItem(storageKey, JSON.stringify(s)); } catch { /* Приватный режим. */ }
@@ -128,25 +127,65 @@ function updateStats(previous) {
   }
 }
 
-function changeArt(place) {
-  const taken = (place === 'home' && s.found) || (place === 'cafe' && s.chats > 0);
-  const together = place === 'street' && s.line === 'together';
-  const art = together ? 'together-poses.webp' : place + (taken ? '-after.webp' : '.png');
-  if (art === renderedPlace) return;
-  renderedPlace = art;
-  game.dataset.place = place;
-  scene.setAttribute('aria-label', together ? 'У кафе вместе с Силуэтом' : places[place][1]);
-  const prev = $('#location').lastElementChild;
-  const picture = document.createElement('div');
-  picture.className = together ? 'picture together' : 'picture';
-  picture.style.setProperty('--art', `url("assets/${art}")`);
-  $('#location').append(picture);
-  if (prev) {
+// В полдень и ночью нужен только один рисунок. В сумерках совмещаем два.
+function loadArt(name, light) {
+  const files = [];
+  if (light < 1) files.push(name + (Object.hasOwn(places, name) ? '.png' : '.webp'));
+  if (light > 0) files.push(name + '-day.webp');
+  return files.map(file => {
     const img = new Image();
-    img.src = 'assets/' + art;
-    img.decode().then(() => setTimeout(() => prev.remove(), 440)).catch(() => prev.remove());
+    img.src = 'assets/' + file + '?v=3';
+    return img;
+  });
+}
+
+function paintArt(container, pictures, light, className) {
+  pictures.forEach((img, i) => {
+    const art = document.createElement('div');
+    art.className = className;
+    art.style.setProperty('--art', `url("${img.src}")`);
+    if (i) art.style.opacity = light;
+    container.append(art);
+  });
+}
+
+function sceneArt(state, place = state.place) {
+  const taken = (place === 'home' && state.found) || (place === 'cafe' && state.chats > 0);
+  const together = place === 'street' && state.line === 'together';
+  return {
+    name: together ? 'together-poses' : place + (taken ? '-after' : ''),
+    light: state.outcome ? 0 : Day.daylight(state.time)
+  };
+}
+
+function changeArt(place) {
+  const {name: art, light} = sceneArt(s, place);
+  const together = art === 'together-poses';
+  const key = art + ':' + light;
+  if (key === renderedArt) return;
+  renderedArt = key;
+  game.dataset.place = place;
+  const period = light === 0 ? 'темно' : light === 1 ? 'день' : s.time < 720 ? 'рассвет' : 'закат';
+  scene.setAttribute('aria-label', (together ? 'У кафе вместе с Силуэтом' : places[place][1]) + ', ' + period);
+  scene.style.setProperty('--glow', 4 * light * (1 - light));
+  scene.style.setProperty('--horizon', s.time < 720 ? '#ffd994' : '#ff9878');
+  const pictures = loadArt(art, light);
+  const prev = $('#location').lastElementChild;
+  const view = document.createElement('div');
+  view.className = 'view ' + place;
+  paintArt(view, pictures, light, together ? 'picture together' : 'picture');
+  $('#location').append(view);
+  if (prev) {
+    view.classList.add('loading');
+    Promise.allSettled(pictures.map(img => img.decode())).then(() => {
+      view.classList.remove('loading');
+      setTimeout(() => prev.remove(), shortMotion.matches ? 0 : 550);
+    });
   }
+  if (!s.outcome) preloadPoses(place);
   const snow = $('#weather');
+  if (snow.dataset.place === place) return;
+  snow.dataset.place = place;
   snow.replaceChildren();
   for (let i = 0; i < (place === 'street' ? 45 : 14); i++) {
     const flake = document.createElement('i');
@@ -154,7 +193,6 @@ function changeArt(place) {
     flake.style.cssText = `--left:${Math.random() * 100}%;--size:${.23 + Math.random() * .75}cqw;--duration:${3.4 + Math.random() * 5}s;--delay:-${Math.random() * 10}s`;
     snow.append(flake);
   }
-  preloadPoses(place);
 }
 
 function speak(who, phrase) {
@@ -252,17 +290,14 @@ const sequences = {
   breathe: ['street', [2, 3], '', 'Глубокий вдох…']
 };
 function preloadPoses(place) {
-  if (!sheets.has(place)) {
-    const img = new Image();
-    img.src = `assets/${place}-poses.webp`;
-    sheets.set(place, img);
-  }
-  return sheets.get(place);
+  return loadArt(place + '-poses', Day.daylight(s.time));
 }
 
-function showFrame(img, n) {
+function showFrame(pictures, n) {
+  const ready = pictures.filter(img => img.naturalWidth);
+  if (!ready.length) return;
   const frame = document.createElement('div');
-  frame.style.backgroundImage = `url("${img.src}")`;
+  paintArt(frame, ready, Day.daylight(s.time), 'pose');
   frame.style.setProperty('--u', n % 2 ? '99.8%' : '.2%');
   frame.style.setProperty('--v', n >= 2 ? '99.8%' : '.2%');
   const layer = $('#poses');
@@ -294,24 +329,22 @@ function particles(effect) {
   layer.append(status);
 }
 
-async function animateAction(key, prev) {
+async function animateAction(key, prev, next) {
   const type = key === 'chat' && prev.chats === 0 ? 'gift' : key;
   const [place, frames] = sequences[type];
   const outsideSnack = key === 'eat' && prev.place !== 'home';
-  const picture = preloadPoses(place);
+  const pictures = outsideSnack ? [] : preloadPoses(place);
+  const after = sceneArt(next);
+  loadArt(after.name, after.light);
   if ((key === 'smoke' || key === 'together') && prev.place !== 'street') {
     renderLocation('street');
     fit();
     await wait(240);
   }
   game.dataset.act = type;
-  if (type === 'find' || type === 'gift') {
-    const next = new Image();
-    next.src = `assets/${prev.place}-after.webp`;
-  }
   if (!outsideSnack) {
-    await Promise.race([picture.decode().catch(() => {}), wait(480)]);
-    if (picture.naturalWidth) showFrame(picture, frames[0]);
+    await Promise.race([Promise.allSettled(pictures.map(img => img.decode())), wait(480)]);
+    showFrame(pictures, frames[0]);
   }
   particles(type);
   if (outsideSnack) {
@@ -319,7 +352,7 @@ async function animateAction(key, prev) {
   }
   await wait(type === 'together' ? 510 : 740);
   for (const n of frames.slice(1)) {
-    if (picture.naturalWidth) showFrame(picture, n);
+    showFrame(pictures, n);
     if (type === 'together' && n !== frames.at(-1)) await wait(530);
   }
   if (type === 'breathe') $('.doing').textContent = '…и выдох';
@@ -370,9 +403,9 @@ async function perform(key, reply = '') {
   try {
     if (next.outcome) {
       const endingArt = new Image();
-      endingArt.src = 'assets/endings.webp';
+      endingArt.src = 'assets/endings.webp?v=3';
     }
-    await animateAction(key, prev);
+    await animateAction(key, prev, next);
   } finally {
     s = next;
     save();

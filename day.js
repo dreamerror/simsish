@@ -2,6 +2,13 @@
 const Day = (() => {
   const startTime = 6 * 60;
   const end = 22 * 60;
+  // Доля дневного света. На концах рассвета и сумерек свет меняется медленнее.
+  function daylight(time) {
+    const hours = time / 60;
+    const t = Math.max(0, Math.min(1, (hours - 6.5) / 3.5, (18.5 - hours) / 3.5));
+    return t * t * (3 - 2 * t);
+  }
+
   const stats = ['energy', 'stress', 'work', 'mood'];
   const actions = {
     order:    { min: 45, work: 14, stress: 17, energy: -13, mood: -3 },
@@ -100,7 +107,7 @@ const Day = (() => {
     return s;
   }
 
-  return { start, startTime, end, stats, actions, effects, play, finish };
+  return { start, startTime, end, daylight, stats, actions, effects, play, finish };
 })();
 
 if (typeof module !== 'undefined') module.exports = Day;
