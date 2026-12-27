@@ -4,30 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6e5d1">
-  <meta name="description" content="Одна предновогодняя смена в кафе «Завод скрэмблов». Закрой заявки до девяти вечера и найди время для себя.">
+  <meta name="description" content="Предновогодний день начинается дома в 06:00. Закрой заявки в кафе «Завод скрэмблов» до 22:00 и найди время для себя.">
   <title>Смена до Нового года</title>
   <link rel="icon" href="assets/star.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/cafe.png" as="image">
+  <link rel="preload" href="assets/home.png" as="image">
   <link rel="stylesheet" href="style.css">
-  <script defer src="day.js"></script>
-  <script defer src="game.js"></script>
+  <script defer src="day.js?v=2"></script>
+  <script defer src="game.js?v=2"></script>
 </head>
 <body>
-  <main class="game" aria-label="Смена до Нового года" data-place="cafe">
+  <main class="game" aria-label="Смена до Нового года" data-place="home">
     <div class="page">
       <header class="dashboard wool">
         <button id="info" class="info" aria-label="Задача на день и статистика">
-          <span class="time"><span><time id="clock">09:00</time> • СУББОТА</span></span>
+          <span class="time"><span><time id="clock">06:00</time> • СУББОТА</span></span>
           <span class="place patch">
             <i class="icon pin" aria-hidden="true"></i>
-            <span><strong id="placeName">РАБОТА</strong><small id="placeDetail">Завод скрэмблов</small></span>
+            <span><strong id="placeName">ДОМ</strong><small id="placeDetail">Моя комната</small></span>
           </span>
           <i class="icon gem" aria-hidden="true"></i>
         </button>
         <div id="stats" class="stats"></div>
       </header>
 
-      <section id="scene" class="scene" aria-label="Сцена в кафе">
+      <section id="scene" class="scene" aria-label="Моя комната">
         <div id="location" class="location"></div>
         <div id="poses" aria-hidden="true"></div>
         <div id="weather" class="weather" aria-hidden="true"></div>

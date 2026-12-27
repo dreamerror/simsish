@@ -54,7 +54,7 @@ const item = name => `<i class="item ${name}" aria-hidden="true"></i>`;
 function loadDay() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved && Object.hasOwn(places, saved.place) && saved.time >= 540 && saved.time <= Day.end &&
+    if (saved && Object.hasOwn(places, saved.place) && saved.time >= Day.startTime && saved.time <= Day.end &&
         Day.stats.every(k => Number.isFinite(saved[k]) && saved[k] >= 0 && saved[k] <= 100)) {
       return { ...Day.start(), ...saved };
     }
@@ -496,7 +496,7 @@ function info() {
   const buffs = [];
   if (s.careUntil > s.time) buffs.push(`Тайная забота до ${formatTime(s.careUntil)} · −5% стресса от работы`);
   if (s.rushUntil > s.time) buffs.push(`Заявочный берсерк до ${formatTime(s.rushUntil)} · +4% работы`);
-  popup('Смена до 21:00',
+  popup('Смена до ' + formatTime(Day.end),
     `<p>Доведи работу до 100% и удержи стресс ниже 100%. Перемещения бесплатны.</p>${statsLine()}
     ${buffs.map(txt => '<p class="buff">' + txt + '</p>').join('')}
     <p class="fine">При энергии ниже 15% работа добавит ещё 8% стресса, а при настроении ниже 25% — ещё 4%.</p>`,
@@ -518,7 +518,7 @@ function ending() {
   const [title, body, symbol] = {
     success: ['Всё успела!', 'Заявки закрыты, гирлянда горит. А под ёлкой кое-кто оставил записку…', 'envelope'],
     stress: ['Срочный побег под плед с ломтиком', 'Стресс дошёл до 100%. Плед принял тебя в команду без собеседования.', 'snack'],
-    late: ['Смена закончилась', 'Уже девять. Остальные заявки подождут до следующего года.', 'moon']
+    late: ['Смена закончилась', `Уже ${formatTime(Day.end)}. Остальные заявки подождут до следующего года.`, 'moon']
   }[s.outcome];
   const open = choice(success ? 'Открыть новогоднюю записку' : 'Всё равно открыть открытку', letter, 'gold');
   const again = choice(success ? 'Прожить день заново' : 'Попробовать ещё раз', restart, 'blue');
@@ -570,10 +570,10 @@ render();
 presentEvent();
 new ResizeObserver(fit).observe(game);
 document.fonts.ready.then(fit);
-if (s.time === 540) {
+if (s.time === Day.startTime) {
   setTimeout(() => {
-    if (!busy && !modal.open && s.time === 540 && s.place === 'cafe') {
-      flash('К 21:00 закрой 100% работы. Следи за стрессом!', 'checklist', true, 4000);
+    if (!busy && !modal.open && s.time === Day.startTime && s.place === 'home') {
+      flash(`К ${formatTime(Day.end)} закрой 100% работы. Следи за стрессом!`, 'checklist', true, 4000);
     }
   }, 4500);
 }

@@ -1,6 +1,7 @@
 // Правила дня не зависят от браузера. Все сроки указаны в игровых минутах.
 const Day = (() => {
-  const end = 21 * 60;
+  const startTime = 6 * 60;
+  const end = 22 * 60;
   const stats = ['energy', 'stress', 'work', 'mood'];
   const actions = {
     order:    { min: 45, work: 14, stress: 17, energy: -13, mood: -3 },
@@ -17,7 +18,7 @@ const Day = (() => {
 
   function start() {
     return {
-      place: 'cafe', time: 540, energy: 78, stress: 14, work: 0, mood: 72,
+      place: 'home', time: startTime, energy: 78, stress: 14, work: 0, mood: 72,
       snacks: 0, found: false, audited: false, chats: 0, orders: 0,
       breaks: 0, sharedBreaks: 0, batches: 0, eaten: 0, careUntil: 0, rushUntil: 0,
       event: '', outcome: '', line: ''
@@ -99,7 +100,7 @@ const Day = (() => {
     return s;
   }
 
-  return { start, end, stats, actions, effects, play, finish };
+  return { start, startTime, end, stats, actions, effects, play, finish };
 })();
 
 if (typeof module !== 'undefined') module.exports = Day;
